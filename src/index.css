@@ -36,8 +36,8 @@ h4 { font-size: 0.85rem; margin: 14px 0 6px; color: var(--muted); font-weight: 6
   border-bottom: 3px solid var(--primary);
 }
 .topbar h1 { font-size: 1.05rem; }
-.brand { font-weight: 800; font-size: 0.95rem; color: #fff; letter-spacing: 0.02em; }
-.brand::first-letter { color: var(--primary); }
+.brand { font-weight: 800; font-size: 0.95rem; color: #fff; letter-spacing: 0.02em; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.brand-logo { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; border: 2px solid var(--primary); flex-shrink: 0; }
 .back { color: #fff; font-weight: 600; font-size: 1rem; }
 .content { padding: 14px 14px calc(env(safe-area-inset-bottom) + 90px); }
 

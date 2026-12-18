@@ -47,7 +47,10 @@ export default function App() {
         {studentId ? (
           <button className="back" onClick={() => setStudentId(null)}>‹ Geri</button>
         ) : (
-          <span className="brand">AnlatBengü</span>
+          <span className="brand">
+            <img className="brand-logo" src={`${import.meta.env.BASE_URL}logo.jpg`} alt="" />
+            AnlatBengü
+          </span>
         )}
         <h1>{title}</h1>
         <span className="spacer" />
