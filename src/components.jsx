@@ -42,12 +42,13 @@ function resizeImage(file, max = 256) {
   })
 }
 
-export function Field({ label, children }) {
+export function Field({ label, children, group = false }) {
+  const Tag = group ? 'div' : 'label'
   return (
-    <label className="field">
+    <Tag className="field">
       <span>{label}</span>
       {children}
-    </label>
+    </Tag>
   )
 }
 
@@ -208,7 +209,7 @@ export function StudentForm({ student, onClose }) {
             <input type="tel" value={f.parentPhone} onChange={(e) => up('parentPhone', e.target.value)} />
           </Field>
         </div>
-        <Field label="Varsayılan ders süresi">
+        <Field label="Varsayılan ders süresi" group>
           <DurationPicker value={f.duration} onChange={(v) => up('duration', v)} />
         </Field>
 
@@ -249,11 +250,15 @@ export function StudentForm({ student, onClose }) {
 export function PaymentForm({ studentId, payment, onClose }) {
   const { dispatch } = useStore()
   const [f, setF] = useState(payment || { id: uid(), studentId, date: todayISO(), amount: '', lessons: 10, note: '' })
+  const [old, setOld] = useState(Number(payment?.usedBefore) > 0)
+  const [left, setLeft] = useState(payment?.usedBefore ? Number(payment.lessons) - Number(payment.usedBefore) : '')
   const up = (k, v) => setF((x) => ({ ...x, [k]: v }))
   const custom = ![10, 20].includes(f.lessons)
   const save = (e) => {
     e.preventDefault()
-    dispatch({ type: 'savePayment', payment: { ...f, amount: Number(f.amount) || 0, lessons: Number(f.lessons) || 0 } })
+    const lessons = Number(f.lessons) || 0
+    const usedBefore = old && left !== '' ? Math.min(lessons, Math.max(0, lessons - Number(left))) : 0
+    dispatch({ type: 'savePayment', payment: { ...f, amount: Number(f.amount) || 0, lessons, usedBefore } })
     onClose()
   }
   const remove = () => {
@@ -264,7 +269,7 @@ export function PaymentForm({ studentId, payment, onClose }) {
   return (
     <Modal title={payment ? 'Ödemeyi düzenle' : 'Paket / ödeme ekle'} onClose={onClose}>
       <form onSubmit={save} className="form">
-        <Field label="Paket">
+        <Field label="Paket" group>
           <div className="seg">
             {[10, 20].map((n) => (
               <button type="button" key={n} className={f.lessons === n ? 'on' : ''} onClick={() => up('lessons', n)}>
@@ -279,6 +284,15 @@ export function PaymentForm({ studentId, payment, onClose }) {
         {custom && (
           <Field label="Ders sayısı">
             <input type="number" inputMode="numeric" min="0" value={f.lessons} onChange={(e) => up('lessons', e.target.value === '' ? '' : Number(e.target.value))} required />
+          </Field>
+        )}
+        <label className="check">
+          <input type="checkbox" checked={old} onChange={(e) => setOld(e.target.checked)} />
+          <span>Bu paketi uygulamadan önce aldı, bazı dersleri yapıldı</span>
+        </label>
+        {old && (
+          <Field label="Bu paketten bugün kaç ders kaldı?">
+            <input type="number" inputMode="numeric" min="0" max={f.lessons || undefined} value={left} onChange={(e) => setLeft(e.target.value)} placeholder="Ör. 3" required />
           </Field>
         )}
         <Field label="Ödenen tutar (₺)">
@@ -335,7 +349,7 @@ export function ExtraLessonForm({ studentId, date, onClose }) {
             <input type="time" value={f.time} onChange={(e) => up('time', e.target.value)} required />
           </Field>
         </div>
-        <Field label="Süre">
+        <Field label="Süre" group>
           <DurationPicker value={duration} onChange={(v) => up('duration', v)} />
         </Field>
         <p className="muted small">Haftalık sabit dersler takvime kendiliğinden gelir. Burası telafi veya tek seferlik dersler için.</p>

@@ -174,7 +174,7 @@ export default function StudentDetail({ id, back }) {
                 {p.note && <small className="muted"> · {p.note}</small>}
               </span>
               <span>
-                <b>{formatMoney(p.amount)}</b> <small className="muted">{p.lessons} ders</small>
+                <b>{formatMoney(p.amount)}</b> <small className="muted">{p.lessons} ders{p.usedBefore ? ` · önceden yapılan: ${p.usedBefore}` : ''}</small>
               </span>
             </button>
           ))

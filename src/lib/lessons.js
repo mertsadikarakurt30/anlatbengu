@@ -53,11 +53,12 @@ export function studentStats(state, studentId) {
   const totalBought = payments.reduce((a, p) => a + Number(p.lessons || 0), 0)
   const totalPaid = payments.reduce((a, p) => a + Number(p.amount || 0), 0)
   const lessons = state.lessons.filter((l) => l.studentId === studentId)
-  const used = lessons.filter((l) => DUSEN.includes(l.status)).length
+  const usedBefore = payments.reduce((a, p) => a + Number(p.usedBefore || 0), 0)
+  const used = lessons.filter((l) => DUSEN.includes(l.status)).length + usedBefore
   const done = lessons.filter((l) => l.status === 'done').length
   const absent = lessons.filter((l) => l.status === 'absent').length
   const lastPayment = [...payments].sort((a, b) => b.date.localeCompare(a.date))[0]
-  return { totalBought, totalPaid, used, done, absent, remaining: totalBought - used, lastPayment }
+  return { totalBought, totalPaid, used, usedBefore, done, absent, remaining: totalBought - used, lastPayment }
 }
 
 // Bitmiş ama henüz işaretlenmemiş dersler (son 60 gün)
