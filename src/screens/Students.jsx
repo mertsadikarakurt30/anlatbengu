@@ -5,6 +5,7 @@ import { studentStats } from '../lib/lessons'
 import { GUNLER_KISA, HAFTA_SIRASI } from '../lib/dates'
 
 export function weeklySummary(s) {
+  if (s.flexible) return 'Saati her hafta değişiyor'
   const slots = [...(s.weekly || [])].sort(
     (a, b) => HAFTA_SIRASI.indexOf(a.day) - HAFTA_SIRASI.indexOf(b.day) || a.time.localeCompare(b.time),
   )

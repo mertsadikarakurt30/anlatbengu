@@ -89,7 +89,7 @@ export function LessonRow({ lesson, showDate = false, showName = true }) {
           {showName && <div className="lesson-name">{student?.name || 'Silinmiş öğrenci'}</div>}
           <div className="lesson-sub">
             {showDate && <>{formatDayTitle(lesson.date)} · </>}
-            {lesson.duration} dk{lesson.extra ? ' · ek ders' : ''}{lesson.moved ? ' · taşındı' : ''}
+            {lesson.duration} dk{lesson.extra && !lesson.weekPlan ? ' · ek ders' : ''}{lesson.moved ? ' · taşındı' : ''}
           </div>
         </div>
         <StatusBadge status={lesson.status} />
@@ -213,6 +213,12 @@ export function StudentForm({ student, onClose }) {
           <DurationPicker value={f.duration} onChange={(v) => up('duration', v)} />
         </Field>
 
+        <label className="check">
+          <input type="checkbox" checked={!!f.flexible} onChange={(e) => up('flexible', e.target.checked)} />
+          <span>Ders saati her hafta değişiyor (her hafta başında elle gireceğim)</span>
+        </label>
+        {!f.flexible && (
+        <>
         <div className="field">
           <span>Haftalık ders saatleri</span>
           {f.weekly.length === 0 && <p className="muted small">Henüz sabit ders saati yok.</p>}
@@ -238,6 +244,8 @@ export function StudentForm({ student, onClose }) {
         <Field label="Haftalık dersler şu tarihten itibaren takvime gelsin">
           <input type="date" value={f.startDate || ''} onChange={(e) => up('startDate', e.target.value)} />
         </Field>
+        </>
+        )}
         <Field label="Genel not">
           <textarea rows={2} value={f.notes} onChange={(e) => up('notes', e.target.value)} />
         </Field>
@@ -376,7 +384,7 @@ export function PastLessonsForm({ student, onClose }) {
   const generated = []
   if (from && to && from <= to) {
     for (let d = from; d <= to && generated.length < 400; d = addDays(d, 1)) {
-      for (const slot of student.weekly || []) {
+      for (const slot of student.flexible ? [] : student.weekly || []) {
         if (dayOfWeek(d) !== slot.day) continue
         const id = weeklyId(student.id, d, slot.time)
         if (existing.has(id)) continue
@@ -416,7 +424,7 @@ export function PastLessonsForm({ student, onClose }) {
           <input type="date" value={to} max={today} onChange={(e) => setTo(e.target.value)} />
         </Field>
       </div>
-      {(student.weekly || []).length === 0 && (
+      {(student.flexible || (student.weekly || []).length === 0) && (
         <p className="muted small">Bu öğrencinin haftalık programı yok. Dersleri aşağıdan tek tek tarih girerek ekleyebilirsin.</p>
       )}
 
@@ -452,6 +460,82 @@ export function PastLessonsForm({ student, onClose }) {
       <button className="btn primary" onClick={save} disabled={toAdd.length === 0}>
         {toAdd.length} dersi kaydet
       </button>
+    </Modal>
+  )
+}
+
+// Saati her hafta değişen öğrenciler için o haftanın derslerini girme
+export function WeekPlanForm({ start, onClose }) {
+  const { state, dispatch } = useStore()
+  const days = Array.from({ length: 7 }, (_, i) => addDays(start, i))
+  const end = days[6]
+  const flex = state.students.filter((s) => s.flexible && !s.archived).sort((a, b) => a.name.localeCompare(b.name, 'tr'))
+  const [drafts, setDrafts] = useState({}) // studentId -> {date, time, duration}
+  const t = todayISO()
+  const defDate = t >= start && t <= end ? t : start
+  const draftOf = (s) => drafts[s.id] || { date: defDate, time: '17:00', duration: s.duration || 40 }
+  const setDraft = (s, k, v) => setDrafts({ ...drafts, [s.id]: { ...draftOf(s), [k]: v } })
+  const lessonsOf = (sid) =>
+    state.lessons
+      .filter((l) => l.studentId === sid && l.date >= start && l.date <= end)
+      .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))
+  const add = (s) => {
+    const d = draftOf(s)
+    if (!d.date || !d.time) return
+    dispatch({ type: 'saveLesson', lesson: { id: uid(), studentId: s.id, date: d.date, time: d.time, duration: d.duration, status: 'planned', extra: true, weekPlan: true } })
+  }
+  const remove = (l) => {
+    if (l.status !== 'planned' && !confirm('Bu ders işaretlenmiş. Yine de silinsin mi?')) return
+    dispatch({ type: 'deleteLesson', id: l.id })
+  }
+  const title = `${formatDate(start, { day: 'numeric', month: 'short' })} – ${formatDate(end, { day: 'numeric', month: 'short' })}`
+
+  return (
+    <Modal title={`Bu haftanın dersleri (${title})`} onClose={onClose}>
+      {flex.length === 0 ? (
+        <p className="muted">
+          Saati her hafta değişen öğrenci yok. Öğrencinin “Düzenle” ekranında “Ders saati her hafta değişiyor” kutusunu işaretleyince burada görünür.
+        </p>
+      ) : (
+        <p className="muted small">Her öğrenci için bu haftaki ders gününü ve saatini seçip Ekle'ye bas. Haftada birden fazla ders varsa tekrar ekle.</p>
+      )}
+      {flex.map((s) => {
+        const d = draftOf(s)
+        const ls = lessonsOf(s.id)
+        return (
+          <div key={s.id} className="plan-card">
+            <div className="plan-head">
+              <Avatar student={s} />
+              <b>{s.name}</b>
+              {ls.length === 0 ? <span className="pill orange">girilmedi</span> : <span className="pill green">{ls.length} ders</span>}
+            </div>
+            {ls.map((l) => (
+              <div key={l.id} className="plan-lesson">
+                <span>
+                  {GUNLER[dayOfWeek(l.date)]} {l.time} · {l.duration} dk
+                </span>
+                <button type="button" className="link small" onClick={() => remove(l)}>Sil</button>
+              </div>
+            ))}
+            <div className="plan-add">
+              <select value={d.date} onChange={(e) => setDraft(s, 'date', e.target.value)}>
+                {days.map((x) => (
+                  <option key={x} value={x}>
+                    {GUNLER[dayOfWeek(x)]}, {formatDate(x, { day: 'numeric', month: 'long' })}
+                  </option>
+                ))}
+              </select>
+              <input type="time" value={d.time} onChange={(e) => setDraft(s, 'time', e.target.value)} />
+              <select value={d.duration} onChange={(e) => setDraft(s, 'duration', Number(e.target.value))}>
+                <option value={30}>30 dk</option>
+                <option value={40}>40 dk</option>
+              </select>
+              <button type="button" className="btn primary small" onClick={() => add(s)}>Ekle</button>
+            </div>
+          </div>
+        )
+      })}
+      <button className="btn ghost" onClick={onClose}>Bitti</button>
     </Modal>
   )
 }

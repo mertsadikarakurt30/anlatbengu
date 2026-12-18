@@ -26,7 +26,7 @@ export function buildICS(students, reminderMinutes = 15) {
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//AnlatBengu//Ders Takip//TR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH']
   const base = weekStart(todayISO())
   for (const s of students) {
-    if (s.archived) continue
+    if (s.archived || s.flexible) continue
     for (const slot of s.weekly || []) {
       const start = s.startDate && s.startDate > base ? s.startDate : base
       const first = firstOccurrence(start, slot.day)

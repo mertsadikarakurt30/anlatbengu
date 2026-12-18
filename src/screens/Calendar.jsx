@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useStore } from '../store'
-import { LessonRow, LessonSheet, ExtraLessonForm } from '../components'
-import { lessonsInRange } from '../lib/lessons'
+import { LessonRow, LessonSheet, ExtraLessonForm, WeekPlanForm } from '../components'
+import { lessonsInRange, flexibleMissing } from '../lib/lessons'
 import { addDays, formatDate, GUNLER, GUNLER_KISA, dayOfWeek, fromISO, todayISO, weekStart } from '../lib/dates'
 
 const toMin = (t) => {
@@ -84,6 +84,7 @@ export default function Calendar() {
   const [start, setStart] = useState(weekStart(todayISO()))
   const [view, setView] = useState('grid')
   const [extraFor, setExtraFor] = useState(null)
+  const [planning, setPlanning] = useState(false)
   const end = addDays(start, 6)
   const lessons = useMemo(() => lessonsInRange(state, start, end), [state, start, end])
   const days = Array.from({ length: 7 }, (_, i) => addDays(start, i))
@@ -104,6 +105,14 @@ export default function Calendar() {
         <button className={view === 'grid' ? 'on' : ''} onClick={() => setView('grid')}>Tablo</button>
         <button className={view === 'list' ? 'on' : ''} onClick={() => setView('list')}>Liste</button>
       </div>
+      {state.students.some((s) => s.flexible) && (() => {
+        const missing = flexibleMissing(state, start, end).length
+        return (
+          <button className="btn primary" onClick={() => setPlanning(true)}>
+            Bu haftanın ders saatlerini gir{missing ? ` (${missing} öğrenci bekliyor)` : ''}
+          </button>
+        )
+      })()}
       {start !== weekStart(today) && (
         <button className="btn ghost" onClick={() => setStart(weekStart(today))}>Bu haftaya dön</button>
       )}
@@ -129,6 +138,7 @@ export default function Calendar() {
           )
         })
       )}
+      {planning && <WeekPlanForm start={start} onClose={() => setPlanning(false)} />}
       {extraFor && <ExtraLessonForm date={extraFor} onClose={() => setExtraFor(null)} />}
     </div>
   )

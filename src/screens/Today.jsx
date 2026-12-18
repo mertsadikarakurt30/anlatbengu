@@ -1,8 +1,8 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { useStore } from '../store'
-import { LessonRow } from '../components'
-import { lessonsInRange, studentStats, unmarkedLessons } from '../lib/lessons'
-import { addDays, formatDate, todayISO } from '../lib/dates'
+import { LessonRow, WeekPlanForm } from '../components'
+import { flexibleMissing, lessonsInRange, studentStats, unmarkedLessons } from '../lib/lessons'
+import { addDays, formatDate, todayISO, weekStart } from '../lib/dates'
 
 export default function Today({ openStudent }) {
   const { state } = useStore()
@@ -10,6 +10,9 @@ export default function Today({ openStudent }) {
   const unmarked = useMemo(() => unmarkedLessons(state), [state])
   const todays = useMemo(() => lessonsInRange(state, today, today), [state, today])
   const tomorrow = useMemo(() => lessonsInRange(state, addDays(today, 1), addDays(today, 1)), [state, today])
+  const [planning, setPlanning] = useState(false)
+  const ws = weekStart(today)
+  const missing = useMemo(() => flexibleMissing(state, ws, addDays(ws, 6)), [state, ws])
   const low = useMemo(
     () =>
       state.students
@@ -32,6 +35,15 @@ export default function Today({ openStudent }) {
   return (
     <div className="stack">
       <p className="muted">{formatDate(today, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+
+      {missing.length > 0 && (
+        <section className="card warn">
+          <h3>Bu haftanın ders saatleri girilmedi</h3>
+          <p className="muted small">{missing.map((s) => s.name).join(', ')}</p>
+          <button className="btn primary" onClick={() => setPlanning(true)}>Ders saatlerini gir</button>
+        </section>
+      )}
+      {planning && <WeekPlanForm start={ws} onClose={() => setPlanning(false)} />}
 
       {unmarked.length > 0 && (
         <section className="card warn">

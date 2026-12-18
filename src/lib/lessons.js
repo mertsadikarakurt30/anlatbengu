@@ -22,7 +22,7 @@ export function lessonsInRange(state, from, to) {
   // Kayıtlı (işaretlenmiş ya da başka güne taşınmış) dersler haftalık kopyasının yerine geçer
   const stored = new Set(state.lessons.map((l) => l.id))
   for (const s of state.students) {
-    if (s.archived) continue
+    if (s.archived || s.flexible) continue
     for (const slot of s.weekly || []) {
       for (let d = from; d <= to; d = addDays(d, 1)) {
         if (dayOfWeek(d) !== slot.day) continue
@@ -104,3 +104,10 @@ export function monthSummary(state, month) {
   return { lessonCount: lessons.length, received, expected: Math.round(expected), perStudent, noPrice }
 }
 
+
+// Bu hafta dersi girilmemiş, saati değişken öğrenciler
+export function flexibleMissing(state, start, end) {
+  return state.students.filter(
+    (s) => s.flexible && !s.archived && !state.lessons.some((l) => l.studentId === s.id && l.date >= start && l.date <= end),
+  )
+}

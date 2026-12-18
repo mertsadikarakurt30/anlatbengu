@@ -140,7 +140,9 @@ export default function StudentDetail({ id, back }) {
           <h3>Haftalık program</h3>
           <button className="link" onClick={() => setEdit(true)}>Gün / saatleri düzenle</button>
         </div>
-        {slots.length === 0 ? (
+        {s.flexible ? (
+          <p className="muted small">Ders saati her hafta değişiyor. Takvim sekmesindeki “Bu haftanın ders saatlerini gir” düğmesinden girilir.</p>
+        ) : slots.length === 0 ? (
           <p className="muted small">Sabit ders saati yok. “Gün / saatleri düzenle”den ekleyebilirsin.</p>
         ) : (
           slots.map((w, i) => (
