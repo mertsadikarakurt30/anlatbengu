@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useStore, uid } from './store'
-import { DURUM } from './lib/lessons'
-import { endTime, GUNLER, HAFTA_SIRASI, todayISO, formatDayTitle } from './lib/dates'
+import { DURUM, weeklyId } from './lib/lessons'
+import { addDays, dayOfWeek, endTime, formatDate, GUNLER, GUNLER_KISA, HAFTA_SIRASI, todayISO, formatDayTitle } from './lib/dates'
 
 export function Modal({ title, onClose, children }) {
   return (
@@ -341,6 +341,103 @@ export function ExtraLessonForm({ studentId, date, onClose }) {
         <p className="muted small">Haftalık sabit dersler takvime kendiliğinden gelir. Burası telafi veya tek seferlik dersler için.</p>
         <button className="btn primary" type="submit">Ekle</button>
       </form>
+    </Modal>
+  )
+}
+
+const GECMIS_DURUM = ['done', 'absent', 'cancelled', 'skip']
+const GECMIS_ETIKET = { done: 'Yapıldı', absent: 'Gelmedi', cancelled: 'İptal', skip: 'Ekleme' }
+
+// Uygulamadan önce yapılmış dersleri toplu ekleme
+export function PastLessonsForm({ student, onClose }) {
+  const { state, dispatch } = useStore()
+  const today = todayISO()
+  const [from, setFrom] = useState(addDays(today, -28))
+  const [to, setTo] = useState(addDays(today, -1))
+  const [overrides, setOverrides] = useState({}) // id -> durum
+  const [manual, setManual] = useState([]) // elle eklenen tarihler
+  const [md, setMd] = useState({ date: addDays(today, -7), time: '17:00' })
+
+  const existing = new Set(state.lessons.map((l) => l.id))
+  const generated = []
+  if (from && to && from <= to) {
+    for (let d = from; d <= to && generated.length < 400; d = addDays(d, 1)) {
+      for (const slot of student.weekly || []) {
+        if (dayOfWeek(d) !== slot.day) continue
+        const id = weeklyId(student.id, d, slot.time)
+        if (existing.has(id)) continue
+        generated.push({ id, studentId: student.id, date: d, time: slot.time, duration: slot.duration || student.duration || 40 })
+      }
+    }
+  }
+  const rows = [...generated, ...manual].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))
+  const statusOf = (r) => overrides[r.id] || 'done'
+  const cycle = (r) => {
+    const next = GECMIS_DURUM[(GECMIS_DURUM.indexOf(statusOf(r)) + 1) % GECMIS_DURUM.length]
+    setOverrides({ ...overrides, [r.id]: next })
+  }
+  const toAdd = rows.filter((r) => statusOf(r) !== 'skip')
+  const used = toAdd.filter((r) => ['done', 'absent'].includes(statusOf(r))).length
+
+  const addManual = () => {
+    if (!md.date || !md.time) return
+    setManual([...manual, { id: uid(), studentId: student.id, date: md.date, time: md.time, duration: student.duration || 40, extra: true }])
+  }
+  const save = () => {
+    dispatch({ type: 'addLessons', lessons: toAdd.map((r) => ({ ...r, status: statusOf(r), past: true })) })
+    onClose()
+  }
+
+  return (
+    <Modal title="Geçmiş dersleri ekle" onClose={onClose}>
+      <p className="muted small">
+        Uygulamayı kullanmaya başlamadan önce yapılan dersleri buradan ekle. Haftalık programa göre seçtiğin tarihler arasındaki dersler
+        listelenir. Hepsi “Yapıldı” olarak gelir; değiştirmek için durumuna dokun.
+      </p>
+      <div className="row2">
+        <Field label="Başlangıç">
+          <input type="date" value={from} max={today} onChange={(e) => setFrom(e.target.value)} />
+        </Field>
+        <Field label="Bitiş">
+          <input type="date" value={to} max={today} onChange={(e) => setTo(e.target.value)} />
+        </Field>
+      </div>
+      {(student.weekly || []).length === 0 && (
+        <p className="muted small">Bu öğrencinin haftalık programı yok. Dersleri aşağıdan tek tek tarih girerek ekleyebilirsin.</p>
+      )}
+
+      <div className="past-list">
+        {rows.length === 0 && <p className="muted small center">Bu aralıkta eklenecek ders yok.</p>}
+        {rows.map((r) => {
+          const st = statusOf(r)
+          return (
+            <div key={r.id} className={`past-row ${st === 'skip' ? 'skip' : ''}`}>
+              <span>
+                {GUNLER_KISA[dayOfWeek(r.date)]} {formatDate(r.date, { day: 'numeric', month: 'short', year: 'numeric' })} · {r.time}
+              </span>
+              <button type="button" className={`past-st st-${st}`} onClick={() => cycle(r)}>
+                {GECMIS_ETIKET[st]}
+              </button>
+            </div>
+          )
+        })}
+      </div>
+
+      <div className="move-box">
+        <span className="muted small">Programda olmayan bir tarih ekle</span>
+        <div className="slot past-add">
+          <input type="date" value={md.date} max={today} onChange={(e) => setMd({ ...md, date: e.target.value })} />
+          <input type="time" value={md.time} onChange={(e) => setMd({ ...md, time: e.target.value })} />
+          <button type="button" className="btn ghost small" onClick={addManual}>Ekle</button>
+        </div>
+      </div>
+
+      <p className="muted small center">
+        {toAdd.length} ders eklenecek, bunlardan {used} tanesi ders hakkından düşecek.
+      </p>
+      <button className="btn primary" onClick={save} disabled={toAdd.length === 0}>
+        {toAdd.length} dersi kaydet
+      </button>
     </Modal>
   )
 }

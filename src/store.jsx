@@ -47,6 +47,11 @@ function reducer(state, action) {
         lessons: exists ? state.lessons.map((l) => (l.id === lesson.id ? { ...l, ...lesson } : l)) : [...state.lessons, lesson],
       }
     }
+    case 'addLessons': {
+      // Geçmiş dersleri toplu ekleme; aynı kimlikli kayıt varsa üzerine yazılmaz
+      const ids = new Set(state.lessons.map((l) => l.id))
+      return { ...state, lessons: [...state.lessons, ...action.lessons.filter((l) => !ids.has(l.id))] }
+    }
     case 'deleteLesson':
       return { ...state, lessons: state.lessons.filter((l) => l.id !== action.id) }
     case 'settings':

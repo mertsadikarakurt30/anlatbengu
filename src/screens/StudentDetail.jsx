@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useStore } from '../store'
-import { StudentForm, PaymentForm, ExtraLessonForm, LessonRow, Avatar } from '../components'
+import { StudentForm, PaymentForm, ExtraLessonForm, LessonRow, Avatar, PastLessonsForm } from '../components'
 import { uid } from '../store'
 import { lessonsInRange, studentStats } from '../lib/lessons'
 import { addDays, formatDate, formatMoney, GUNLER, HAFTA_SIRASI, endTime, todayISO } from '../lib/dates'
@@ -37,6 +37,7 @@ export default function StudentDetail({ id, back }) {
   const [extra, setExtra] = useState(false)
   const [showAll, setShowAll] = useState(false)
   const [noteText, setNoteText] = useState('')
+  const [past, setPast] = useState(false)
 
   const st = useMemo(() => studentStats(state, id), [state, id])
   const payments = useMemo(
@@ -182,7 +183,10 @@ export default function StudentDetail({ id, back }) {
       </section>
 
       <section className="card">
-        <h3>Ders geçmişi</h3>
+        <div className="card-head">
+          <h3>Ders geçmişi</h3>
+          <button className="link" onClick={() => setPast(true)}>+ Geçmiş dersleri ekle</button>
+        </div>
         {history.length === 0 ? (
           <p className="muted small">Henüz işaretlenmiş ders yok.</p>
         ) : (
@@ -199,6 +203,7 @@ export default function StudentDetail({ id, back }) {
 
       {edit && <StudentForm student={s} onClose={() => setEdit(false)} />}
       {pay && <PaymentForm studentId={id} payment={pay === 'new' ? null : pay} onClose={() => setPay(null)} />}
+      {past && <PastLessonsForm student={s} onClose={() => setPast(false)} />}
       {extra && <ExtraLessonForm studentId={id} onClose={() => setExtra(false)} />}
     </div>
   )

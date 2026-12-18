@@ -188,3 +188,14 @@ img.avatar { object-fit: cover; padding: 0; }
 .xl-foot td, .xl-foot th { background: var(--grid-head); font-weight: 700; text-align: center; padding: 5px 2px; height: auto; }
 .xl-legend { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; font-size: 0.72rem; color: var(--muted); }
 .xl-legend i { display: inline-block; width: 10px; height: 10px; margin-right: 4px; vertical-align: -1px; }
+.past-list { max-height: 42vh; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; margin: 10px 0 0; }
+.past-row { display: flex; justify-content: space-between; align-items: center; padding: 7px 10px; border-top: 1px solid var(--line); font-size: 0.88rem; }
+.past-row:first-child { border-top: 0; }
+.past-row.skip span { color: #aaa; text-decoration: line-through; }
+.past-st { font-size: 0.75rem; font-weight: 700; padding: 5px 10px; border-radius: 20px; min-width: 74px; text-align: center; }
+.past-st.st-done { background: #e6f2ec; color: var(--green); }
+.past-st.st-absent { background: var(--primary-soft); color: var(--primary); }
+.past-st.st-cancelled { background: #eee; color: #555; }
+.past-st.st-skip { background: #fff; color: #999; border: 1px dashed #bbb; }
+.past-add { grid-template-columns: 1.4fr 1fr auto; }
+.btn:disabled { opacity: 0.5; }
